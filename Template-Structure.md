@@ -21,76 +21,54 @@ templates/
 
 ## 📝 Template Format (index.yaml)
 
-Full example:  
-🔗 [example-template/index.yaml](https://github.com/HappyHackingSpace/vulnerable-target/blob/main/templates/example-template/index.yaml)  
 All available examples:  
 🔗 [templates/](https://github.com/HappyHackingSpace/vulnerable-target/tree/main/templates)
 
-```yaml
+```
 ---
-id: example-template   # Template ID (must be unique)
+id: example-template (required)
 
 info:
-  name: Vulnerable Target
-  author: hhsteam
-  description: |
+  name: Vulnerable Target (required)
+  author: hhsteam (required)
+  description: | (optional)
     Description of the Vulnerable Target goes here.
-  references:
-    - http://www.vulnerabletarget.com
-  technologies:
-    - php
-    - mysql
-  tags:
-    - owasp
-    - web
-    - vulnerabilities
-  metadata:  # additional metadata (optional)
+  targets: (required, min_length: 1)
+    - "web-application"
+    - "login-system"
+  type: Lab | CVE (required, Lab or CVE)
+  affected_versions: (optinal)
+    - "1.0.0"
+  fixed_version: "1.1.0" (optinal)
+  cwe: "CWE-XX" (optinal)
+  cvss: (optinal)
+    score: "5.0"
+    metrics: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+  tags: (required, min_length: 1)
+    - "nodejs"
+    - "angular"
+    - "sqli"
+  references: (optinal)
+    - "https://vulnerabletarget.com/"
 
-providers:
-  online:  # Intentionally vulnerable live targets
-    targets:
-      - vulnerabletarget.com
+poc: (optinal)
+  semgrep:
+    - "semgrep_1.yaml"
+    - "semgrep_2.yaml"
+  nuclei:
+    - "nuclei_template_1.yaml"
+    - "nuclei_template_2.yaml"
 
-  llm:     # AI/LLM-based training content (optional)
-    content: |
-      # prompt:
-      # model:
-      # ...
+remediation: (optinal)
+  - "Use parameterized queries or prepared statements"
+  - "Implement input validation and sanitization"
+  - "Apply principle of least privilege to database connections"
+  - "Update to version 1.3.0 or later"
 
-  docker_compose:   # Docker deployment (optional)
-    path: |
-      version: '3'
-      services:
-        ...
-
-  aws:    # AWS deployment (optional)
-    path: |
-      # CloudFormation/Terraform/Pulumi snippet
-
-  gcp:    # GCP deployment (optional)
-    path: |
-      # CloudFormation/Terraform/Pulumi snippet
-
-  azure:  # Azure deployment (optional)
-    path: |
-      # CloudFormation/Terraform/Pulumi snippet
-
-  nix:    # Nix-based setup (optional)
-    path: |
-      { pkgs ? import <nixpkgs> {} }:
-      pkgs.stdenv.mkDerivation {
-        name = "vulnerable-target-env";
-        # ...
-      }
-
-  custom:  # Custom shell-based setup/teardown (optional)
-    setup: |
-      # Shell script to set up environment
-    teardown: |
-      # Shell script to tear down environment
+providers: (required, min_length: 1)
+  docker-compose:
+    path: "docker-compose.yaml"
 ```
-
----
 
 ## 📌 Notes
 - The `id` field **must be unique**.  
