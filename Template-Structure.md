@@ -68,6 +68,14 @@ remediation: (optinal)
 providers: (required, min_length: 1)
   docker-compose:
     path: "docker-compose.yaml"
+
+post-install: (optinal)
+  - "After up app"
+  - "If have any configuration, credential information or todo"
+  - "You should notice to end-user"
+  - "See templates/bwapp/index.yaml"
+
+
 ```
 
 ## 📌 Notes
