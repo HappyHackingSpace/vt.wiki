@@ -40,6 +40,7 @@ info:
   affected_versions: (optinal)
     - "1.0.0"
   fixed_version: "1.1.0" (optinal)
+  cve: "CVE-XXXX" (optional)
   cwe: "CWE-XX" (optinal)
   cvss: (optinal)
     score: "5.0"
