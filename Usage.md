@@ -1,5 +1,3 @@
-# Usage
-
 Complete reference for all `vt` commands. Run `vt --help` or `vt <command> --help` at any time for inline help.
 
 ---

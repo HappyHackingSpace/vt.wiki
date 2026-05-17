@@ -1,5 +1,3 @@
-# Template Structure
-
 Every template in [vt-templates](https://github.com/HappyHackingSpace/vt-templates) lives in its own directory and contains two files.
 
 ---

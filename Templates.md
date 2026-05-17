@@ -1,5 +1,3 @@
-# Templates
-
 The full template catalog is browsable at [vulnerabletarget.com](https://vulnerabletarget.com). This page provides a curated overview organized by category.
 
 Run `vt template --update` to pull the latest catalog before using any of the commands below.

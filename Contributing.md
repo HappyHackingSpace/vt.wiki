@@ -1,5 +1,3 @@
-# Contributing
-
 New templates are added to the [vt-templates](https://github.com/HappyHackingSpace/vt-templates) repository. Follow the steps below to create and submit one.
 
 ---

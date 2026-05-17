@@ -1,5 +1,3 @@
-# Playbooks
-
 A **playbook** is a named collection of templates that can be started and stopped together with a single command. Use playbooks to spin up an entire training suite or a set of related CVEs at once.
 
 ---

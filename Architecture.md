@@ -1,5 +1,3 @@
-# Architecture
-
 The VT ecosystem is split across four repositories that work together.
 
 ---
