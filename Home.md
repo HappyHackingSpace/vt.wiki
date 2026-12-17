@@ -27,6 +27,16 @@ Browse the full template catalog at [vulnerabletarget.com](https://vulnerabletar
 | CTF Preparation | Practice Capture The Flag challenges |
 | Security Tool Development | Validate scanners, fuzzers, and security automation |
 
+Good first targets:
+
+| Goal | Template |
+|---|---|
+| SQL injection and XSS | [vt-dvwa](https://github.com/HappyHackingSpace/vt-templates/tree/main/labs/vt-dvwa) |
+| OWASP Top 10 | [vt-juice-shop](https://github.com/HappyHackingSpace/vt-templates/tree/main/labs/vt-juice-shop) |
+| Guided lessons | [vt-webgoat](https://github.com/HappyHackingSpace/vt-templates/tree/main/labs/vt-webgoat) |
+| Team training | [vt-mutillidae-ii](https://github.com/HappyHackingSpace/vt-templates/tree/main/labs/vt-mutillidae-ii) |
+| A real CVE | [vt-2025-29927](https://github.com/HappyHackingSpace/vt-templates/tree/main/cves/vt-2025-29927) |
+
 ---
 
 ## Prerequisites

@@ -48,6 +48,12 @@ The VT ecosystem is split across four repositories that work together.
 
 ---
 
+## Startup
+
+`cmd/vt/main.go` only wires the parts, in this order: `app.DefaultConfig` → `logger.NewWithLevel` and `logger.SetGlobal` → `registry.NewProviders` → `app.NewApp` → `cli.New(application).Run`. A command that needs a template calls `App.LoadTemplates`, finds the template or playbook, and gives it to a `provider.Provider`.
+
+---
+
 ## VT CLI Internal Structure
 
 ```
@@ -112,6 +118,43 @@ Currently only `docker-compose` is implemented. The interface makes it straightf
 - Binds every published port without a host address to `127.0.0.1`.
 - `Stop()` finds the deployment by its Compose project name and does not read the template files. It removes containers, networks, and volumes.
 - `List()` discovers deployments, also stopped ones, by listing all Docker Compose stacks whose project name starts with `vt-`, then reads the `vt.template-id` label from containers to get the canonical template ID.
+
+---
+
+## Rules of the Code
+
+- Only the commands that need a template load the templates repository. `stop`, `ps`, `--help`, and `--version` work without it.
+- An invalid template or playbook is skipped with a warning and does not block the others.
+- A command that fails, also in part, returns an error, and `main` exits with code 1.
+- The provider map key, `Provider.Name()`, and the provider key in `index.yaml` are the same name: `docker-compose`.
+- Dependencies go from `cmd` to `internal` to `pkg`. One exception: `pkg/provider/dockercompose/utils.go` imports `internal/app`, so Compose paths always use `~/vt-templates`. A provider imports `pkg/provider`, never the reverse.
+
+In releases after `v0.0.13`:
+
+- A template ID starts with `vt-` and is also the Compose project name.
+- `ps`, `start`, and `stop` touch only containers that carry the `vt.template-id` label. A lab that plain `docker compose` started is left alone.
+- A template or playbook that holds control characters, or is a link out of its directory, is invalid.
+- stdout holds tables, post-install instructions, and addresses. Logs go to stderr, and the banner too when stderr is a terminal.
+
+---
+
+## What VT Changes on Your Machine
+
+| Where | Effect |
+|---|---|
+| `~/vt-templates` | The first command that needs a template makes a shallow clone. `vt template --update` moves it to the remote HEAD and keeps untracked files |
+| `~/vt-templates.partial` | A clone is prepared here and then renamed, so an interrupted clone never looks complete |
+| Docker, on `start` | Builds images, pulls the missing ones, and creates the containers, networks, and volumes. A stopped container with the same configuration is kept |
+| Docker, on `stop` | Removes the containers, networks, and **volumes** of the lab |
+
+---
+
+## Tests
+
+```bash
+make test                                                # unit tests with the race detector
+go test -tags docker ./pkg/provider/dockercompose/       # needs a Docker daemon
+```
 
 ---
 

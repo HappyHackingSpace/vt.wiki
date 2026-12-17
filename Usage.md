@@ -166,7 +166,7 @@ vt-juice-shop template is running on docker-compose
 
 - Only images that are missing locally are pulled.
 - A stopped lab continues where it left off when its configuration did not change. To reset a lab, run `vt stop` and then `vt start`.
-- A port without a host address listens on `127.0.0.1`.
+- A port without a host address listens on `127.0.0.1`, so the lab is not reachable from your network. If Docker runs in a VM or on a remote host, open the lab from that machine or through a tunnel.
 - `vt start` on a running lab is an error.
 
 ---
