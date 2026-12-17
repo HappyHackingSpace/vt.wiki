@@ -53,7 +53,7 @@ info:
   targets:                             # required — at least one
     - "web-application"
     - "middleware"
-  type: CVE                            # required — Lab | CVE | Benchmark
+  type: CVE                            # required — Lab | CVE | Benchmark | GHSA | GHSL
   affected_versions:                   # optional
     - "11.1.4"
   fixed_version: "15.2.3"             # optional
@@ -94,12 +94,12 @@ post-install:                         # optional
 
 | Field | Required | Description |
 |---|---|---|
-| `id` | Yes | Unique ID. Convention: `vt-<year>-<cve-number>` for CVEs, `vt-<name>` for labs, `vt-xbow-<number>` for benchmarks |
+| `id` | Yes | Unique ID, the same as the directory name. Convention: `vt-<year>-<cve-number>` for CVEs, `vt-<name>` for labs, `vt-xbow-<number>` for benchmarks |
 | `info.name` | Yes | Human-readable name |
 | `info.author` | Yes | GitHub username or team name |
 | `info.description` | No | Multi-line description of the target |
 | `info.targets` | Yes | At least one target surface (e.g. `web-application`, `api`, `login-system`) |
-| `info.type` | Yes | `Lab`, `CVE`, or `Benchmark` |
+| `info.type` | Yes | `Lab`, `CVE`, `Benchmark`, `GHSA`, or `GHSL` |
 | `info.affected_versions` | No | Versions where the vulnerability exists |
 | `info.fixed_version` | No | Version where the vulnerability was patched |
 | `info.cve` | No | CVE identifier (e.g. `CVE-2025-29927`) |
@@ -139,7 +139,9 @@ networks:
 
 **Guidelines:**
 - Use images from `ghcr.io/happyhackingspace/` when possible for consistency.
-- Bind only the ports actually needed for exploitation.
+- Publish only the ports needed for exploitation.
+- Do not set a host address: VT binds `"3000:3000"` to `127.0.0.1:3000`. An address such as `0.0.0.0` opens the lab to the network.
+- Use `"80"` without a host port when any free port is fine. `vt start` and `vt ps` show the chosen port.
 - Prefer bridge networks scoped to the template.
 - Do not include secrets or real credentials in plain text.
 

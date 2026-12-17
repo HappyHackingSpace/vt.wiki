@@ -51,7 +51,7 @@ vt playbook run --id vt-pb-0001
 **Behavior:**
 - Templates are started in the order listed in the playbook YAML.
 - If one template fails to start, VT logs the error and continues with the remaining templates.
-- A summary of successes and failures is printed at the end.
+- If a template failed, the last message names it and the command exits with code 1.
 
 ---
 
@@ -72,7 +72,7 @@ Example:
 vt playbook stop --id vt-pb-0001
 ```
 
-**Behavior:** Same as run — continues on partial failures and prints a summary.
+**Behavior:** Same as run: continues when one template fails and then exits with code 1. A template that another playbook or `vt start` started is stopped too, and its volumes are deleted.
 
 ---
 

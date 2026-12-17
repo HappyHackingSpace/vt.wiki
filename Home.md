@@ -1,10 +1,20 @@
+<p align="center">
+  <a href="https://vulnerabletarget.com">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HappyHackingSpace/vt/main/assets/brand/onion-cross-dark.svg">
+      <img src="https://raw.githubusercontent.com/HappyHackingSpace/vt/main/assets/brand/onion-cross-light.svg" alt="Vulnerable Target" width="200" height="200">
+    </picture>
+  </a>
+</p>
+
 ## Overview
 
-<img alt="Vulnerable Target banner" src="https://raw.githubusercontent.com/HappyHackingSpace/vt/main/assets/banner.png" />
-
-**Vulnerable Target (VT)** is a CLI tool for security researchers and penetration testers to instantly deploy vulnerable environments. It uses Docker Compose under the hood and provides a single interface to start, stop, inspect, and group vulnerable applications — covering CVE proof-of-concepts, intentionally vulnerable labs, and security benchmarks.
+**Vulnerable Target (VT)** is a CLI tool for security researchers and penetration testers to instantly deploy vulnerable environments. It uses Docker Compose under the hood and provides a single interface to list, start, stop, inspect, and group vulnerable applications — covering CVE proof-of-concepts, intentionally vulnerable labs, and security benchmarks.
 
 Browse the full template catalog at [vulnerabletarget.com](https://vulnerabletarget.com).
+
+> [!CAUTION]
+> VT starts software that is vulnerable on purpose. Published ports listen on `127.0.0.1` unless a template sets another address. Run VT on an isolated machine and never expose a lab to the internet.
 
 ---
 
@@ -46,24 +56,25 @@ cd vt
 go build -o vt cmd/vt/main.go
 ```
 
+### Download a binary
+
+Binaries for Linux, macOS, and Windows are on the [releases page](https://github.com/HappyHackingSpace/vt/releases).
+
 ---
 
 ## Quick Start
 
 ```bash
-# 1. Fetch the template catalog
-vt template --update
+# 1. Browse the templates (the first run downloads the catalog)
+vt list
 
-# 2. Browse available templates
-vt template --list
-
-# 3. Deploy a vulnerable environment
+# 2. Start a vulnerable environment; the last lines show its address
 vt start --id vt-juice-shop
 
-# 4. Check what's running
+# 3. Check what is running and where it listens
 vt ps
 
-# 5. Tear it down when finished
+# 4. Remove it when finished
 vt stop --id vt-juice-shop
 ```
 

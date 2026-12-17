@@ -26,13 +26,13 @@ The VT ecosystem is split across four repositories that work together.
 ┌──────────────────────────────────────────────────────────┐
 │                     vt CLI                               │
 │  - Loads templates from ~/vt-templates/                  │
-│  - Manages state in ~/.vt-cli/                           │
+│  - Keeps no state of its own, reads it from Docker       │
 │  - Delegates deployments to providers                    │
 └───────────┬────────────────────────┬─────────────────────┘
-            │ docker compose up/down  │ queries Docker API
+            │ Docker Compose library  │ queries Docker API
             ▼                        ▼
 ┌────────────────────┐     ┌──────────────────────────────┐
-│  Docker containers │     │  vt ps / vt inspect          │
+│  Docker containers │     │  vt ps / vt stop             │
 │  (labeled with     │     │  (reads vt.template-id label)│
 │   vt.template-id)  │     └──────────────────────────────┘
 └────────────────────┘
@@ -57,19 +57,19 @@ vt/
 ├── internal/
 │   ├── app/                  # App struct (templates, playbooks, providers, config)
 │   ├── cli/                  # Cobra command handlers
-│   ├── banner/               # ASCII art banner with reticle pattern (Print + PrintAnimated)
-│   ├── logger/               # zerolog wrapper
-│   └── file/                 # File path utilities
+│   ├── banner/               # ASCII art banner with reticle pattern
+│   └── logger/               # zerolog wrapper
 └── pkg/
     ├── template/             # Template & playbook loading, parsing, validation
     │   ├── template.go
     │   ├── playbook.go
     │   ├── parser.go
+    │   ├── filter.go         # Search by ID, name, and tag
     │   ├── loader.go         # Recursively walks vt-templates dir
-    │   ├── downloader.go     # git clone / pull via go-git
+    │   ├── downloader.go     # git clone / update via go-git
     │   └── validator.go
     └── provider/
-        ├── provider.go       # Provider interface: Start, Stop, Status, List
+        ├── provider.go       # Provider interface: Start, Stop, List
         ├── registry/         # Returns map of registered providers
         └── dockercompose/    # Docker Compose v2 implementation
 ```
@@ -78,11 +78,12 @@ vt/
 
 **App container (`internal/app`)**
 
-Holds all runtime state:
+Holds all runtime state. Templates and playbooks are loaded only by the commands that need them, so `vt stop` and `vt ps` work also when the templates are broken or missing.
+
 - `Templates map[string]template.Template`
 - `Playbooks map[string]template.Playbook`
 - `Providers map[string]provider.Provider`
-- `Config *Config` (template path, storage path, log level)
+- `Config *Config` (template path, log level)
 
 **Provider interface (`pkg/provider`)**
 
@@ -91,7 +92,6 @@ type Provider interface {
     Name() string
     Start(template *tmpl.Template) error
     Stop(template *tmpl.Template) error
-    Status(template *tmpl.Template) (string, error)
     List() ([]ListDeployment, error)
 }
 ```
@@ -103,13 +103,15 @@ Currently only `docker-compose` is implemented. The interface makes it straightf
 - Clones `vt-templates` on first run if the local directory doesn't exist.
 - Scans top-level category dirs (`labs/`, `cves/`, etc.), then recursively walks each with `filepath.WalkDir` looking for directories that contain an `index.yaml`.
 - Playbooks are loaded from the `playbooks/` dir as a special case; all other top-level dirs are treated as template categories.
-- Enforces that a template's `id` field must match its directory name; duplicate IDs cause a load error.
+- A template's `id` must match its directory name. An invalid template is skipped with a warning. When two templates share an ID, the first one found is used and the other is skipped with a warning.
 
 **Docker Compose provider (`pkg/provider/dockercompose`)**
 
 - Uses `docker/compose` v2 Go library directly (no shell-out).
 - Injects `vt.template-id` (plus standard `com.docker.compose.*`) labels into every service at load time via `loadComposeProject`.
-- `List()` discovers running deployments by listing all Docker Compose stacks whose project name starts with `vt-`, then reads the `vt.template-id` label from containers to get the canonical template ID.
+- Binds every published port without a host address to `127.0.0.1`.
+- `Stop()` finds the deployment by its Compose project name and does not read the template files. It removes containers, networks, and volumes.
+- `List()` discovers deployments, also stopped ones, by listing all Docker Compose stacks whose project name starts with `vt-`, then reads the `vt.template-id` label from containers to get the canonical template ID.
 
 ---
 
@@ -122,7 +124,7 @@ Currently only `docker-compose` is implemented. The interface makes it straightf
 | Logging | [zerolog](https://github.com/rs/zerolog) v1.34.0 |
 | Table output | [go-pretty](https://github.com/jedib0t/go-pretty) v6.7.8 |
 | YAML parsing | [gopkg.in/yaml.v3](https://pkg.go.dev/gopkg.in/yaml.v3) |
-| Git operations | [go-git](https://github.com/go-git/go-git) v5.17.0 |
+| Git operations | [go-git](https://github.com/go-git/go-git) v5.19.2 |
 | Docker integration | [docker/compose](https://github.com/docker/compose) v2.40.3 |
 | Testing | [testify](https://github.com/stretchr/testify) v1.11.1 |
 
@@ -133,19 +135,19 @@ Currently only `docker-compose` is implemented. The interface makes it straightf
 | Path | Purpose |
 |---|---|
 | `~/vt-templates/` | Local clone of the vt-templates repository |
-| `~/.vt-cli/` | CLI state and storage |
 
 ---
 
 ## CI/CD
 
 The main `vt` repo uses GitHub Actions for:
-- Linting (`golangci-lint`)
-- Tests (`go test ./...`)
-- Build verification
+- Linting (`golangci-lint`, `yamllint`, `go vet`, `typos`)
+- Security checks (`gosec`, `trufflehog`)
+- Build and tests (`go test -race ./...`), also against a real Docker daemon
+- Releases: a `v*` tag builds the binaries for Linux, macOS, and Windows. Each release has a codename in the `CODENAMES` file.
 
 The `vt-templates` repo uses GitHub Actions to:
 - Generate `templates.json` (consumed by vt-site)
 - Validate YAML against the schema
 
-Pre-commit hooks enforce `gofmt`, `yamllint`, `typos`, and `hadolint` locally.
+The pre-commit hooks of the `vt` repo run `gofmt`, `golangci-lint`, `gosec`, `yamllint`, `hadolint`, and `trufflehog` locally.

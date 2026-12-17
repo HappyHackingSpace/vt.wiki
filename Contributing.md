@@ -4,7 +4,7 @@ New templates are added to the [vt-templates](https://github.com/HappyHackingSpa
 
 ## Before You Start
 
-- Check [vulnerabletarget.com](https://vulnerabletarget.com) or run `vt template --list` to make sure the target doesn't already exist.
+- Check [vulnerabletarget.com](https://vulnerabletarget.com) or run `vt list` to make sure the target doesn't already exist.
 - Choose the right category: `labs/`, `cves/`, `benchmarks/`, or `http/`.
 - Read the [Template-Structure](Template-Structure) page for the full `index.yaml` and `docker-compose.yaml` spec.
 
@@ -80,7 +80,7 @@ networks:
 
 **Guidelines:**
 - Prefer images from `ghcr.io/happyhackingspace/` so users don't need to build locally.
-- Expose only the ports needed for exploitation or access.
+- Publish only the ports needed for exploitation or access, without a host address. VT binds them to `127.0.0.1`.
 - Keep environment variables minimal and document any required ones in `post-install`.
 - Never embed real secrets or credentials in plain text.
 
@@ -95,7 +95,7 @@ Point your local `vt` install at your working branch:
 cp -r cves/vt-2025-99999 ~/vt-templates/cves/
 
 # Verify vt can load and inspect it
-vt template --list --filter 2025-99999
+vt list --filter 2025-99999
 vt inspect --id vt-2025-99999
 
 # Start and verify it works
@@ -103,6 +103,8 @@ vt start --id vt-2025-99999
 vt ps
 vt stop --id vt-2025-99999
 ```
+
+If `vt list` does not show the template, look for a `skipping template` warning in its output: it names the reason. `vt template --update` keeps your new directory.
 
 ---
 
@@ -134,7 +136,7 @@ Then open a PR on GitHub against the `main` branch of `vt-templates`. The CI pip
 - [ ] Unique ID that doesn't already exist in the catalog
 - [ ] `index.yaml` has all required fields: `id`, `info.name`, `info.author`, `info.targets`, `info.type`, `info.tags`, `providers`
 - [ ] `docker-compose.yaml` starts cleanly with `docker compose up`
-- [ ] Application is accessible at the port defined in compose
+- [ ] Application is accessible at the address that `vt start` prints
 - [ ] `post-install` includes the access URL and any required setup steps
 - [ ] `yamllint` passes on both files
 - [ ] Tested locally with `vt start` / `vt stop`

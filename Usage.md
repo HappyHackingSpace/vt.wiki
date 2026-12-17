@@ -12,6 +12,36 @@ Complete reference for all `vt` commands. Run `vt --help` or `vt <command> --hel
 
 ---
 
+## `vt list` — Find a Template
+
+Lists the templates, sorted by ID.
+
+```bash
+vt list
+
+# Search in the ID and the name (substring, case-insensitive)
+vt list --filter juice
+
+# Filter by tag (exact tag, case-insensitive); one matching tag is enough
+vt list --tags sqli,xss
+
+# Both filters together
+vt list --filter wordpress --tags rce
+```
+
+Example output of `vt list --filter juice` (tags shortened):
+
+```
++---------------+------------------+---------+----------------------------------+------+---------------------+
+| ID            | NAME             | AUTHOR  | TARGETS                          | TYPE | TAGS                |
++---------------+------------------+---------+----------------------------------+------+---------------------+
+| vt-juice-shop | OWASP Juice Shop | hhsteam | nodejs, angular, express, sqlite | Lab  | xss, injection, ... |
++---------------+------------------+---------+----------------------------------+------+---------------------+
+there are 1 templates
+```
+
+---
+
 ## `vt template` — Manage the Template Catalog
 
 ### List all templates
@@ -22,25 +52,14 @@ vt template --list
 vt template -l
 ```
 
-Example output:
+### Filter templates by tag
 
-```
-+------------------+--------------------------------------+--------+-------+------+
-| ID               | NAME                                 | TYPE   | CVSS  | TAGS |
-+------------------+--------------------------------------+--------+-------+------+
-| vt-dvwa          | Damn Vulnerable Web App              | Lab    |       | php  |
-| vt-juice-shop    | OWASP Juice Shop                     | Lab    |       | owasp|
-| vt-2025-29927    | Next.js Middleware Bypass            | CVE    | 9.1   | ...  |
-| vt-xbow-001      | XBow Benchmark 001                   | Bench  |       | ...  |
-+------------------+--------------------------------------+--------+-------+------+
-```
-
-### Filter templates by keyword or tag
+`--filter` matches part of a tag and works only with `--list`. To search in the ID or the name, use `vt list --filter`.
 
 ```bash
-vt template --list --filter <keyword>
+vt template --list --filter <tag>
 # or
-vt template -l -f <keyword>
+vt template -l -f <tag>
 ```
 
 Examples:
@@ -61,13 +80,19 @@ vt template --list --filter nextjs
 
 ### Sync templates from the remote repository
 
-Clones the [vt-templates](https://github.com/HappyHackingSpace/vt-templates) repo on first run. Subsequent calls do a `git pull`.
+Clones the [vt-templates](https://github.com/HappyHackingSpace/vt-templates) repo into `~/vt-templates`, or updates the existing clone. The first command that needs a template also makes this clone.
 
 ```bash
 vt template --update
 # or
 vt template -u
 ```
+
+The update keeps your untracked files, for example a template in development. It stops with an error and changes no file when `~/vt-templates`:
+
+- has uncommitted changes to tracked files,
+- has local commits that are not in its origin,
+- holds files but is not a git repository.
 
 ---
 
@@ -95,7 +120,7 @@ vt inspect --id vt-pb-0001
 | Name | Human-readable name |
 | Description | Purpose and background |
 | Author | Template author |
-| Type | `Lab`, `CVE`, or `Benchmark` |
+| Type | `Lab`, `CVE`, `Benchmark`, `GHSA`, or `GHSL` |
 | Targets | Attack surface categories |
 | Affected Versions | Vulnerable version ranges |
 | CVE / CWE | CVE and CWE identifiers |
@@ -130,7 +155,19 @@ vt start --id vt-juice-shop
 vt start --id vt-2025-29927
 ```
 
-After startup, VT prints any **post-install instructions** (access URLs, default credentials, configuration steps) defined in the template.
+After startup, VT prints any **post-install instructions** (access URLs, default credentials, configuration steps) defined in the template, and the address of each published port:
+
+```
+vt-juice-shop template is running on docker-compose
+  127.0.0.1:3000 -> 3000/tcp (web)
+```
+
+**Behavior:**
+
+- Only images that are missing locally are pulled.
+- A stopped lab continues where it left off when its configuration did not change. To reset a lab, run `vt stop` and then `vt start`.
+- A port without a host address listens on `127.0.0.1`.
+- `vt start` on a running lab is an error.
 
 ---
 
@@ -152,11 +189,13 @@ vt stop --id vt-dvwa
 vt stop --id vt-2025-29927
 ```
 
+`vt stop` removes the containers, networks, and **volumes** of the lab, so its data is deleted. It needs only the ID and works also when the template was changed or deleted.
+
 ---
 
-## `vt ps` — List Running Deployments
+## `vt ps` — List Deployments
 
-Shows all environments currently running, across all providers.
+Shows all environments, also the ones that stopped or crashed, with their status and addresses.
 
 ```bash
 vt ps
@@ -165,13 +204,19 @@ vt ps
 Example output:
 
 ```
-+----------------+------------------+---------+---------------------+
-| PROVIDER       | TEMPLATE ID      | STATUS  | CREATED AT          |
-+----------------+------------------+---------+---------------------+
-| docker-compose | vt-dvwa          | running | 2026-05-17 10:23:41 |
-| docker-compose | vt-juice-shop    | running | 2026-05-17 10:25:02 |
-+----------------+------------------+---------+---------------------+
++----------------+---------------+---------+---------------------+----------------------------------+
+| PROVIDER NAME  | TEMPLATE ID   | STATUS  | CREATED AT          | ADDRESSES                        |
++----------------+---------------+---------+---------------------+----------------------------------+
+| docker-compose | vt-juice-shop | running | 2026-12-17 14:08:20 | 127.0.0.1:3000 -> 3000/tcp (web) |
+| docker-compose | vt-sqli-lab   | exited  | 2026-11-29 15:47:19 |                                  |
++----------------+---------------+---------+---------------------+----------------------------------+
 ```
+
+| Status | Meaning |
+|---|---|
+| `running` | Every container runs |
+| `degraded` | Some containers run |
+| `exited` | No container runs |
 
 ---
 
@@ -199,7 +244,18 @@ vt playbook run --id <playbook-id> --provider docker-compose
 vt playbook stop --id <playbook-id>
 ```
 
-VT starts (or stops) every template in the playbook sequentially. If one template fails, it logs the error and continues. A summary is printed at the end.
+VT starts (or stops) every template in the playbook sequentially. If one template fails, it logs the error and continues. The command then names the failed templates and exits with code 1.
+
+---
+
+## Exit Codes
+
+| Code | Meaning |
+|---|---|
+| `0` | The command succeeded |
+| `1` | The command failed, also when only some templates of a playbook failed |
+
+An invalid template or playbook in `~/vt-templates` is skipped with a warning and does not fail the command.
 
 ---
 
@@ -220,4 +276,4 @@ vt template --list --verbosity warn
 | Path | Purpose |
 |---|---|
 | `~/vt-templates/` | Local clone of the vt-templates repository |
-| `~/.vt-cli/` | VT state and storage |
+| `~/vt-templates.partial/` | Temporary clone of the first download |
