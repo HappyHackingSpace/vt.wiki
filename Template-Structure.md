@@ -47,7 +47,7 @@ id: vt-2025-29927                      # required — must be unique across all 
 info:
   name: "Next.js Middleware Bypass"    # required
   author: omarkurt                     # required
-  description: |                       # optional
+  description: |                       # required
     Detailed multi-line description of the vulnerability,
     how it works, and what makes it interesting.
   targets:                             # required — at least one
@@ -58,7 +58,6 @@ info:
     - "11.1.4"
   fixed_version: "15.2.3"             # optional
   cve: "CVE-2025-29927"               # optional
-  cwe: "CWE-287"                      # optional
   cvss:                               # optional
     score: "9.1"
     metrics: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N"
@@ -70,11 +69,31 @@ info:
     - "https://nvd.nist.gov/vuln/detail/CVE-2025-29927"
     - "https://github.com/advisories/GHSA-..."
 
-poc:                                  # optional
+technical: |                          # required for CVE, GHSA and GHSL
+  How the flaw works in the code.
+impact: |                             # required for CVE, GHSA and GHSL
+  What an attacker gets.
+
+vulnerabilities:                      # required for CVE, GHSA and GHSL, one item per flaw
+  - id: middleware_bypass             # required, unique in the template
+    name: "Middleware bypass through the x-middleware-subrequest header"  # required
+    cwe: CWE-287                      # optional
+    method: GET                       # for HTTP, together with endpoint
+    endpoint: /api/secret
+    param: x-middleware-subrequest    # optional, together with location
+    location: header                  # query | body | header | cookie | path
+    auth_required: false              # required, true when the request needs a session
+    request: |                        # optional, plain text
+      GET /api/secret HTTP/1.1
+      x-middleware-subrequest: middleware
+
+poc:                                  # required for CVE, GHSA and GHSL: nuclei or manual
   nuclei:                             # Nuclei template files (relative paths)
     - "nuclei_template.yaml"
   semgrep:                            # Semgrep rule files (relative paths)
     - "semgrep_rule.yaml"
+  manual:                             # Steps, always a list
+    - "Open /api/secret. The page redirects to /unauthorized."
 
 remediation:                          # optional
   - "Upgrade Next.js to 15.2.3 or later."
@@ -97,17 +116,25 @@ post-install:                         # optional
 | `id` | Yes | Unique ID, the same as the directory name. Convention: `vt-<year>-<cve-number>` for CVEs, `vt-<name>` for labs, `vt-xbow-<number>` for benchmarks |
 | `info.name` | Yes | Human-readable name |
 | `info.author` | Yes | GitHub username or team name |
-| `info.description` | No | Multi-line description of the target |
+| `info.description` | Yes | Multi-line description of the target |
 | `info.targets` | Yes | At least one target surface (e.g. `web-application`, `api`, `login-system`) |
 | `info.type` | Yes | `Lab`, `CVE`, `Benchmark`, `GHSA`, or `GHSL` |
 | `info.affected_versions` | No | Versions where the vulnerability exists |
 | `info.fixed_version` | No | Version where the vulnerability was patched |
 | `info.cve` | No | CVE identifier (e.g. `CVE-2025-29927`) |
-| `info.cwe` | No | CWE identifier (e.g. `CWE-287`) |
 | `info.cvss.score` | No | CVSS score (e.g. `9.1`) |
 | `info.cvss.metrics` | No | Full CVSS vector string |
 | `info.tags` | Yes | At least one searchable tag |
 | `info.references` | No | External links (NVD, GitHub, blog posts) |
+| `technical`, `impact` | CVE, GHSA, GHSL | How the flaw works and what an attacker gets |
+| `vulnerabilities` | CVE, GHSA, GHSL | List of findings, one per flaw |
+| `vulnerabilities[].id`, `name` | Yes | Short unique ID and a title |
+| `vulnerabilities[].cwe` | No | CWE identifier of this flaw (e.g. `CWE-287`) |
+| `vulnerabilities[].method`, `endpoint` | No | The HTTP request. Write both or none |
+| `vulnerabilities[].param`, `location` | No | The vulnerable parameter and its place: `query`, `body`, `header`, `cookie` or `path`. Write both or none |
+| `vulnerabilities[].auth_required` | Yes | `true` when the request needs a session |
+| `vulnerabilities[].vulnerable` | No | `false` for a negative control: a place that is not vulnerable, to measure false positives |
+| `poc.manual` | No | List of steps to reproduce the flaw by hand |
 | `poc.nuclei` | No | Relative paths to Nuclei template files |
 | `poc.semgrep` | No | Relative paths to Semgrep rule files |
 | `remediation` | No | Ordered list of remediation steps |
