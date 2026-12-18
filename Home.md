@@ -14,7 +14,7 @@
 Browse the full template catalog at [vulnerabletarget.com](https://vulnerabletarget.com).
 
 > [!CAUTION]
-> VT starts software that is vulnerable on purpose. Published ports listen on `127.0.0.1` unless a template sets another address. Run VT on an isolated machine and never expose a lab to the internet.
+> VT starts software that is vulnerable on purpose. Published ports listen on `127.0.0.1`, also when a template names another address. Run VT on an isolated machine and never expose a lab to the internet.
 
 ---
 
@@ -43,7 +43,7 @@ Good first targets:
 
 | Requirement | Version |
 |---|---|
-| Go | 1.25.6+ |
+| Go | 1.26+ |
 | Docker | Latest stable |
 | Docker Compose | v2 (included with Docker Desktop) |
 | Git | Any recent version |

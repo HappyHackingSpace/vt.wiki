@@ -25,7 +25,7 @@ The VT ecosystem is split across four repositories that work together.
                      ▼
 ┌──────────────────────────────────────────────────────────┐
 │                     vt CLI                               │
-│  - Loads templates from ~/vt-templates/                  │
+│  - Loads templates from the templates directory          │
 │  - Keeps no state of its own, reads it from Docker       │
 │  - Delegates deployments to providers                    │
 └───────────┬────────────────────────┬─────────────────────┘
@@ -62,8 +62,9 @@ vt/
 │   └── main.go               # Entry point, wires App and CLI
 ├── internal/
 │   ├── app/                  # App struct (templates, playbooks, providers, config)
-│   ├── cli/                  # Cobra command handlers
-│   ├── banner/               # ASCII art banner with reticle pattern
+│   ├── cli/                  # Cobra command handlers and the screen of vt ui
+│   ├── ui/                   # Colors, tables and detail lists of the output
+│   ├── banner/               # Logo and version, shown by vt --help
 │   └── logger/               # zerolog wrapper
 └── pkg/
     ├── template/             # Template & playbook loading, parsing, validation
@@ -75,7 +76,7 @@ vt/
     │   ├── downloader.go     # git clone / update via go-git
     │   └── validator.go
     └── provider/
-        ├── provider.go       # Provider interface: Start, Stop, List
+        ├── provider.go       # Provider interface: Start, Stop, List; LogReader
         ├── registry/         # Returns map of registered providers
         └── dockercompose/    # Docker Compose v2 implementation
 ```
@@ -96,11 +97,13 @@ Holds all runtime state. Templates and playbooks are loaded only by the commands
 ```go
 type Provider interface {
     Name() string
-    Start(template *tmpl.Template) error
-    Stop(template *tmpl.Template) error
-    List() ([]ListDeployment, error)
+    Start(ctx context.Context, template *tmpl.Template) error
+    Stop(ctx context.Context, template *tmpl.Template) error
+    List(ctx context.Context) ([]ListDeployment, error)
 }
 ```
+
+A provider that can read the output of a deployment also implements `LogReader`, which `vt logs` uses. Canceling `ctx`, for example with `Ctrl-C`, stops the command.
 
 Currently only `docker-compose` is implemented. The interface makes it straightforward to add Kubernetes or cloud providers later.
 
@@ -115,7 +118,9 @@ Currently only `docker-compose` is implemented. The interface makes it straightf
 
 - Uses `docker/compose` v2 Go library directly (no shell-out).
 - Injects `vt.template-id` (plus standard `com.docker.compose.*`) labels into every service at load time via `loadComposeProject`.
-- Binds every published port without a host address to `127.0.0.1`.
+- Binds every published port to `127.0.0.1`, also when the template names another address. A loopback address stays as it is.
+- Warns when a service can reach the host: a privileged container, the host network or process list, the Docker socket, a mount from outside the lab directory, or a build that uses the SSH agent, a secret, or a context outside the lab directory. The lab still starts.
+- `Start()` removes what it created when it fails or is canceled. It waits up to 2 minutes for the health checks. A container that exits with an error right after the start is an error, and the deployment stays for its logs.
 - `Stop()` finds the deployment by its Compose project name and does not read the template files. It removes containers, networks, and volumes.
 - `List()` discovers deployments, also stopped ones, by listing all Docker Compose stacks whose project name starts with `vt-`, then reads the `vt.template-id` label from containers to get the canonical template ID.
 
@@ -126,11 +131,9 @@ Currently only `docker-compose` is implemented. The interface makes it straightf
 - Only the commands that need a template load the templates repository. `stop`, `ps`, `--help`, and `--version` work without it.
 - An invalid template or playbook is skipped with a warning and does not block the others.
 - A command that fails, also in part, returns an error, and `main` exits with code 1.
+- A command checks its input before it runs: a wrong flag or argument prints the usage, a failure after that prints only the error.
 - The provider map key, `Provider.Name()`, and the provider key in `index.yaml` are the same name: `docker-compose`.
-- Dependencies go from `cmd` to `internal` to `pkg`. One exception: `pkg/provider/dockercompose/utils.go` imports `internal/app`, so Compose paths always use `~/vt-templates`. A provider imports `pkg/provider`, never the reverse.
-
-In releases after `v0.0.13`:
-
+- Dependencies go from `cmd` to `internal` to `pkg`. One exception: `pkg/provider/dockercompose/utils.go` imports `internal/app`, so Compose paths always use the templates directory. A provider imports `pkg/provider`, never the reverse.
 - A template ID starts with `vt-` and is also the Compose project name.
 - `ps`, `start`, and `stop` touch only containers that carry the `vt.template-id` label. A lab that plain `docker compose` started is left alone.
 - A template or playbook that holds control characters, or is a link out of its directory, is invalid.
@@ -142,9 +145,9 @@ In releases after `v0.0.13`:
 
 | Where | Effect |
 |---|---|
-| `~/vt-templates` | The first command that needs a template makes a shallow clone. `vt template --update` moves it to the remote HEAD and keeps untracked files |
-| `~/vt-templates.partial` | A clone is prepared here and then renamed, so an interrupted clone never looks complete |
-| Docker, on `start` | Builds images, pulls the missing ones, and creates the containers, networks, and volumes. A stopped container with the same configuration is kept |
+| Templates directory | `~/.local/share/vt/templates` (or `$XDG_DATA_HOME/vt/templates`), and `~/vt-templates` when that older directory exists. The first command that needs a template makes a shallow clone. `vt template update` moves it to the remote HEAD and keeps untracked files |
+| `<templates>.partial` | A clone is prepared here and then renamed, so an interrupted clone never looks complete |
+| Docker, on `start` | Builds images, pulls the missing ones, and creates the containers, networks, and volumes. A stopped container with the same configuration is kept. A start that fails or is canceled removes what it created |
 | Docker, on `stop` | Removes the containers, networks, and **volumes** of the lab |
 
 ---
@@ -162,14 +165,15 @@ go test -tags docker ./pkg/provider/dockercompose/       # needs a Docker daemon
 
 | Layer | Technology |
 |---|---|
-| Language | Go 1.25.6 (as declared in `go.mod`) |
+| Language | Go 1.26 (as declared in `go.mod`) |
 | CLI framework | [Cobra](https://github.com/spf13/cobra) v1.10.2 |
-| Logging | [zerolog](https://github.com/rs/zerolog) v1.34.0 |
-| Table output | [go-pretty](https://github.com/jedib0t/go-pretty) v6.7.8 |
+| Logging | [zerolog](https://github.com/rs/zerolog) v1.35.1 |
+| Table output | [go-pretty](https://github.com/jedib0t/go-pretty) v6.9.6 |
+| Screen of `vt ui` | [Bubble Tea](https://github.com/charmbracelet/bubbletea) v2.4.1 |
 | YAML parsing | [gopkg.in/yaml.v3](https://pkg.go.dev/gopkg.in/yaml.v3) |
 | Git operations | [go-git](https://github.com/go-git/go-git) v5.19.2 |
 | Docker integration | [docker/compose](https://github.com/docker/compose) v2.40.3 |
-| Testing | [testify](https://github.com/stretchr/testify) v1.11.1 |
+| Testing | [testify](https://github.com/stretchr/testify) v1.12.1 |
 
 ---
 
@@ -177,7 +181,8 @@ go test -tags docker ./pkg/provider/dockercompose/       # needs a Docker daemon
 
 | Path | Purpose |
 |---|---|
-| `~/vt-templates/` | Local clone of the vt-templates repository |
+| `~/.local/share/vt/templates/` | Local clone of the vt-templates repository (`$XDG_DATA_HOME/vt/templates/` when set) |
+| `~/vt-templates/` | The location of older installs, still used when it exists |
 
 ---
 
