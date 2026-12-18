@@ -122,7 +122,7 @@ post-install:                         # optional
 | `info.affected_versions` | No | Versions where the vulnerability exists |
 | `info.fixed_version` | No | Version where the vulnerability was patched |
 | `info.cve` | No | CVE identifier (e.g. `CVE-2025-29927`) |
-| `info.cvss.score` | No | CVSS score (e.g. `9.1`) |
+| `info.cvss.score` | No | CVSS score, as a number or as text (e.g. `9.1` or `"9.1"`) |
 | `info.cvss.metrics` | No | Full CVSS vector string |
 | `info.tags` | Yes | At least one searchable tag |
 | `info.references` | No | External links (NVD, GitHub, blog posts) |

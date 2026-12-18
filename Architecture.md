@@ -192,7 +192,10 @@ The main `vt` repo uses GitHub Actions for:
 - Linting (`golangci-lint`, `yamllint`, `go vet`, `typos`)
 - Security checks (`gosec`, `trufflehog`)
 - Build and tests (`go test -race ./...`), also against a real Docker daemon
-- Releases: a `v*` tag builds the binaries for Linux, macOS, and Windows. Each release has a codename in the `CODENAMES` file.
+- Releases: a `v*` tag builds the binaries for Linux, macOS, and Windows. Each release has a codename in the `CODENAMES` file, and the release notes start with it. A link in the `CODENAMES` line becomes the link of the name.
+- Dependency updates: Dependabot opens pull requests to `main`. They get the same lint, security and test checks, and a guard that verifies the modules and that `go.mod` is tidy.
+
+Every action is pinned to a commit hash, with its version as a comment.
 
 The `vt-templates` repo uses GitHub Actions to:
 - Generate `templates.json` (consumed by vt-site)

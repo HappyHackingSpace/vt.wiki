@@ -106,4 +106,4 @@ templates:
   - vt-webgoat
 ```
 
-Playbook files live in the `playbooks/` directory of the [vt-templates](https://github.com/HappyHackingSpace/vt-templates) repository and are synced to your machine with `vt template --update`.
+Playbook files live in the `playbooks/` directory of the [vt-templates](https://github.com/HappyHackingSpace/vt-templates) repository and are synced to your machine with `vt template update`.

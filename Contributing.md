@@ -91,20 +91,24 @@ networks:
 Point your local `vt` install at your working branch:
 
 ```bash
-# Copy your new template into the local templates directory
-cp -r cves/vt-2025-99999 ~/vt-templates/cves/
+# Copy your new template into the local templates directory.
+# It is ~/.local/share/vt/templates, or ~/vt-templates when that older directory exists.
+cp -r cves/vt-2025-99999 ~/.local/share/vt/templates/cves/
 
 # Verify vt can load and inspect it
-vt list --filter 2025-99999
-vt inspect --id vt-2025-99999
+vt list --plain --filter 2025-99999
+vt inspect vt-2025-99999
 
-# Start and verify it works
-vt start --id vt-2025-99999
-vt ps
-vt stop --id vt-2025-99999
+# See what a start would do, then start and verify it works
+vt start vt-2025-99999 --dry-run
+vt start vt-2025-99999
+vt ps --plain
+vt stop vt-2025-99999
 ```
 
-If `vt list` does not show the template, look for a `skipping template` warning in its output: it names the reason. `vt template --update` keeps your new directory.
+To check `index.yaml` in an editor or in CI, use the schema that `vt template schema` prints.
+
+If `vt list` does not show the template, look for a `skipping template` warning in its output: it names the reason. `vt template update` keeps your new directory.
 
 ---
 
